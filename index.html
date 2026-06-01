@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estudo de Inglês — Registro de Horas</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel-2:#1e222b; --line:#2a2f3a;
+    --txt:#e8eaed; --muted:#9aa3b2; --accent:#4f8cff; --accent-2:#34d399;
+    --warn:#f59e0b; --danger:#f87171; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--txt); line-height:1.5; padding:24px;
+  }
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:24px}
+  .grid{display:grid;gap:20px;grid-template-columns:1fr;max-width:1100px;margin:0 auto}
+  @media(min-width:880px){.grid{grid-template-columns:340px 1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .card h2{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 16px}
+
+  /* Timer */
+  .clock{font-size:54px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:1px;margin:8px 0 18px}
+  .clock.running{color:var(--accent-2)}
+  .btns{display:flex;gap:10px;flex-wrap:wrap}
+  button{
+    cursor:pointer;border:none;border-radius:10px;padding:12px 16px;font-size:14px;font-weight:600;
+    color:#fff;background:var(--panel-2);border:1px solid var(--line);transition:.15s;flex:1;min-width:90px
+  }
+  button:hover{filter:brightness(1.15)}
+  button:active{transform:scale(.97)}
+  .b-start{background:var(--accent-2);border-color:transparent;color:#06281d}
+  .b-pause{background:var(--warn);border-color:transparent;color:#3a2a05}
+  .b-save{background:var(--accent);border-color:transparent}
+  .b-reset{background:transparent;color:var(--muted)}
+  textarea,input,select{
+    width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;
+    color:var(--txt);padding:10px 12px;font-size:14px;font-family:inherit;margin-top:10px;resize:vertical
+  }
+  label.sm{font-size:12px;color:var(--muted);display:block;margin-top:14px}
+
+  /* Goal */
+  .goalrow{display:flex;align-items:center;gap:12px;margin-top:10px}
+  .goalrow input{width:90px;margin:0}
+  .bar{height:10px;background:var(--panel-2);border-radius:6px;overflow:hidden;margin-top:8px}
+  .bar > i{display:block;height:100%;background:var(--accent-2);width:0%}
+
+  /* Stats */
+  .stats{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+  .stat{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px 16px;flex:1;min-width:120px}
+  .stat .n{font-size:24px;font-weight:700}
+  .stat .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  tr.month-total td{background:var(--panel-2);font-weight:600}
+  .del{background:transparent;border:none;color:var(--danger);cursor:pointer;font-size:16px;padding:2px 6px;flex:none;min-width:auto}
+  .empty{color:var(--muted);text-align:center;padding:24px;font-size:13px}
+  .tabs{display:flex;gap:6px;margin-bottom:14px}
+  .tabs button{flex:none;padding:8px 14px;font-size:13px;background:var(--panel-2)}
+  .tabs button.on{background:var(--accent);border-color:transparent}
+  .row-actions{display:flex;gap:10px;margin-top:14px}
+  .row-actions button{flex:1}
+  .ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+  .mono{font-variant-numeric:tabular-nums}
+
+  /* Métodos */
+  .method-intro{background:var(--panel-2);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;padding:14px 16px;font-size:13.5px;color:var(--txt);margin-bottom:18px}
+  .method-intro b{color:var(--accent-2)}
+  .acc{margin-bottom:20px}
+  .acc::before{content:attr(data-tag);display:block;font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--accent);margin-bottom:10px}
+  .m{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:13px 15px;margin-bottom:9px}
+  .m-h{font-size:14px;font-weight:600;margin-bottom:5px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .m-b{font-size:13px;color:#c8cdd6}
+  .m-b b{color:var(--txt)}
+  .src{font-size:11px;color:var(--muted);font-weight:500;font-style:italic;white-space:nowrap}
+  .routine{background:linear-gradient(180deg,rgba(52,211,153,.08),transparent);border:1px solid var(--line);border-left:3px solid var(--accent-2);border-radius:10px;padding:14px 16px;font-size:13.5px;margin-top:6px}
+  .routine ul{margin:10px 0;padding-left:20px}
+  .routine li{margin-bottom:5px}
+  .routine b{color:var(--accent-2)}
+</style>
+</head>
+<body>
+  <h1>📚 Registro de Horas — Estudo de Inglês</h1>
+  <div class="sub">Início: <span id="startDate"></span> · Período: 12 meses · Dados salvos automaticamente neste navegador</div>
+
+  <div class="grid">
+    <!-- COLUNA ESQUERDA -->
+    <div>
+      <div class="card">
+        <h2>⏱️ Timer</h2>
+        <div id="clock" class="clock">00:00:00</div>
+        <div class="btns">
+          <button id="btnStart" class="b-start">Iniciar</button>
+          <button id="btnSave" class="b-save">Registrar sessão</button>
+        </div>
+        <label class="sm" for="note">Anotação (opcional) — o que estudou?</label>
+        <textarea id="note" rows="2" placeholder="Ex.: Speaking 30min + listening podcast"></textarea>
+        <div class="row-actions">
+          <button id="btnReset" class="ghost">Zerar timer</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px">
+        <h2>🎯 Meta semanal</h2>
+        <div class="goalrow">
+          <input id="goalInput" type="number" min="0" step="0.5" value="7"> <span class="mono">horas / semana</span>
+        </div>
+        <div class="bar"><i id="goalBar"></i></div>
+        <div class="sub" style="margin:8px 0 0" id="goalText"></div>
+      </div>
+
+      <div class="card" style="margin-top:20px">
+        <h2>⚙️ Dados</h2>
+        <div class="row-actions">
+          <button id="btnManual" class="ghost">+ Lançar horas manual</button>
+        </div>
+        <div class="row-actions">
+          <button id="btnExport" class="ghost">Exportar CSV</button>
+          <button id="btnClear" class="ghost">Apagar tudo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLUNA DIREITA -->
+    <div>
+      <div class="card">
+        <h2>📊 Resumo</h2>
+        <div class="stats">
+          <div class="stat"><div class="n mono" id="stTotal">0h</div><div class="l">Total acumulado</div></div>
+          <div class="stat"><div class="n mono" id="stWeek">0h</div><div class="l">Esta semana</div></div>
+          <div class="stat"><div class="n mono" id="stMonth">0h</div><div class="l">Este mês</div></div>
+          <div class="stat"><div class="n mono" id="stSessions">0</div><div class="l">Sessões</div></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px">
+        <div class="tabs">
+          <button id="tabLog" class="on">Sessões</button>
+          <button id="tabMonths">12 meses</button>
+          <button id="tabMethods">Métodos</button>
+        </div>
+
+        <!-- Log de sessões -->
+        <div id="viewLog">
+          <table>
+            <thead><tr><th>Data</th><th>Início</th><th class="num">Duração</th><th>Anotação</th><th></th></tr></thead>
+            <tbody id="logBody"></tbody>
+          </table>
+          <div id="logEmpty" class="empty">Nenhuma sessão registrada ainda. Use o timer e clique em “Registrar sessão”.</div>
+        </div>
+
+        <!-- Visão 12 meses -->
+        <div id="viewMonths" style="display:none">
+          <table>
+            <thead><tr><th>Mês</th><th class="num">Sessões</th><th class="num">Horas</th><th>Progresso</th></tr></thead>
+            <tbody id="monthsBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Métodos -->
+        <div id="viewMethods" style="display:none">
+          <div class="method-intro">
+            Métodos com maior suporte na literatura de <b>Second Language Acquisition (SLA)</b>. A regra de ouro:
+            <b>input compreensível em altíssimo volume</b> (Krashen) constrói o listening; <b>output forçado</b> (Swain)
+            sob pressão de tempo constrói o speaking. O resto são técnicas para acelerar isso.
+          </div>
+
+          <div class="acc" data-tag="🎧 LISTENING">
+            <div class="m">
+              <div class="m-h">1. Comprehensible Input massivo (i+1) <span class="src">Krashen, 1985</span></div>
+              <div class="m-b">Ouça conteúdo que entende <b>~90–95%</b> sem traduzir — um pouco acima do seu nível (i+1). É o motor principal. Meta de volume: <b>1.000+ horas</b> de áudio compreensível até fluência avançada. Priorize quantidade com prazer sobre material “difícil e chato”.</div>
+            </div>
+            <div class="m">
+              <div class="m-h">2. Narrow Listening <span class="src">Krashen, 1996</span></div>
+              <div class="m-b">Escute <b>muito material do mesmo tema / mesma pessoa</b> (ex.: 10 episódios do mesmo podcaster). O vocabulário e o sotaque se repetem, a compreensão dispara e o esforço cai. Ótimo para “destravar” um nível.</div>
+            </div>
+            <div class="m">
+              <div class="m-h">3. Intensive vs. Extensive Listening</div>
+              <div class="m-b"><b>Extensive:</b> volume, fluido, por prazer (séries, podcasts). <b>Intensive:</b> trecho curto (1–3 min) ouvido repetidamente até entender 100%, depois lendo a transcrição. Faça os dois — extensive todo dia, intensive 2–3×/semana.</div>
+            </div>
+            <div class="m">
+              <div class="m-h">4. Dictation / Transcription <span class="src">efeito de “noticing”, Schmidt 1990</span></div>
+              <div class="m-b">Ouça 5–10s, <b>escreva exatamente</b> o que ouviu, compare com a transcrição. Expõe os sons que seu cérebro está “apagando” (linking, reduções, weak forms). Treino de ouro para parar de “perder palavras”.</div>
+            </div>
+            <div class="m">
+              <div class="m-h">5. High-Variability Phonetic Training <span class="src">Logan et al., 1991</span></div>
+              <div class="m-b">Treine sons difíceis (ex.: /r/-/l/, vogais) ouvindo-os de <b>vários falantes diferentes</b>, não só um. Acelera a recalibração do ouvido para os fonemas do inglês. Use minimal pairs.</div>
+            </div>
+          </div>
+
+          <div class="acc" data-tag="🗣️ SPEAKING">
+            <div class="m">
+              <div class="m-h">6. Shadowing <span class="src">Arguelles / Lambert</span></div>
+              <div class="m-b"><b>A técnica mais poderosa para pronúncia e fluência.</b> Ouça e repita <b>simultaneamente</b> (com atraso de ~1s), imitando ritmo, entonação e ligações. Progressão: blind shadowing → com transcrição → shadowing + tradução. 10–20 min/dia muda o jogo em semanas.</div>
+            </div>
+            <div class="m">
+              <div class="m-h">7. Output Hypothesis — falar é obrigatório <span class="src">Swain, 1985</span></div>
+              <div class="m-b">Compreender não basta: produzir linguagem força o cérebro a processar a <b>gramática</b>, não só o sentido. Você só fica fluente <b>falando</b>. Não adie a fala esperando “estar pronto”.</div>
+            </div>
+            <div class="m">
+              <div class="m-h">8. 4/3/2 Fluency Technique <span class="src">Maurice / Nation</span></div>
+              <div class="m-b">Conte a mesma história <b>3 vezes</b>: 4 min, depois 3 min, depois 2 min. Mesmo conteúdo, menos tempo → força automaticidade e reduz hesitação. Comprovadamente aumenta velocidade e fluência.</div>
+            </div>
+            <div class="m">
+              <div class="m-h">9. Lexical Approach — pense em chunks <span class="src">Lewis, 1993</span></div>
+              <div class="m-b">Aprenda <b>blocos prontos</b> (“to be honest”, “I was about to…”, “the thing is”), não palavras soltas. Fluência = ter centenas de chunks automáticos para encaixar, sem montar frase do zero.</div>
+            </div>
+            <div class="m">
+              <div class="m-h">10. Task-Based Speaking + Free Talking <span class="src">Willis & Willis</span></div>
+              <div class="m-b">Fale para <b>resolver uma tarefa real</b> (descrever, negociar, contar). Grave-se falando 5 min sobre um tema, ouça, anote 1–2 erros, refaça. Combine com tutor (iTalki) ou IA de voz para correção.</div>
+            </div>
+            <div class="m">
+              <div class="m-h">11. Self-Talk &amp; Private Speech <span class="src">Vygotsky / SLA</span></div>
+              <div class="m-b">Narre seu dia em inglês na cabeça/voz baixa (“I'm making coffee, then I'll…”). Cria volume de output gratuito e diário sem precisar de interlocutor.</div>
+            </div>
+          </div>
+
+          <div class="acc" data-tag="⚙️ META-MÉTODOS (os dois)">
+            <div class="m">
+              <div class="m-h">12. Deliberate Practice <span class="src">Ericsson, 1993</span></div>
+              <div class="m-b">Não basta “usar” o inglês — pratique o que <b>ainda não domina</b>, na borda da sua capacidade, com <b>feedback</b> e correção imediata. Conforto = estagnação. Mire sempre o que erra.</div>
+            </div>
+            <div class="m">
+              <div class="m-h">13. Spaced Repetition (SRS) <span class="src">Ebbinghaus / Anki</span></div>
+              <div class="m-b">Revise vocabulário e chunks em <b>intervalos crescentes</b> (Anki). Sempre em <b>contexto/frase</b> e, idealmente, com áudio — vocabulário de listening precisa entrar pelo ouvido.</div>
+            </div>
+            <div class="m">
+              <div class="m-h">14. Affective Filter baixo <span class="src">Krashen</span></div>
+              <div class="m-b">Ansiedade e medo de errar <b>bloqueiam</b> a aquisição. Use conteúdo que te diverte, aceite o erro como parte do processo. Consistência relaxada &gt; intensidade estressante.</div>
+            </div>
+            <div class="m">
+              <div class="m-h">15. Consistência diária &gt; sessões longas</div>
+              <div class="m-b"><b>30–60 min todo dia</b> rende muito mais que 5h no fim de semana. O cérebro consolida no espaçamento. É exatamente por isso que esta planilha rastreia sua meta <b>semanal</b> — o que importa é não quebrar a corrente.</div>
+            </div>
+          </div>
+
+          <div class="routine">
+            <b>🔁 Rotina diária sugerida (~60 min):</b>
+            <ul>
+              <li>20 min — <b>Extensive listening</b> (podcast/série que curte)</li>
+              <li>15 min — <b>Shadowing</b> de um trecho curto</li>
+              <li>15 min — <b>Speaking</b>: self-talk ou técnica 4/3/2 gravando-se</li>
+              <li>10 min — <b>Anki</b> (chunks novos + revisão) ou dictation</li>
+            </ul>
+            Registre cada bloco no timer acima. Em ~6–9 meses de consistência, listening e speaking dão um salto perceptível.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  "use strict";
+  const KEY = "estudoInglesV1";
+  const MESES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+  const MESES_FULL = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+
+  // ---- Estado persistente ----
+  const load = () => {
+    try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
+  };
+  let db = load();
+  if(!db.start){ db.start = new Date().toISOString().slice(0,10); }
+  if(!db.sessions){ db.sessions = []; }   // {id, ts(ISO), seconds, note}
+  if(db.goal == null){ db.goal = 7; }
+  const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+
+  const startDate = new Date(db.start + "T00:00:00");
+
+  // ---- Helpers ----
+  const pad = n => String(n).padStart(2,"0");
+  const fmtHMS = s => `${pad(Math.floor(s/3600))}:${pad(Math.floor(s%3600/60))}:${pad(Math.floor(s%60))}`;
+  const fmtHours = s => { const h = s/3600; return (h>=10? h.toFixed(1) : h.toFixed(2)).replace(/\.?0+$/,"") + "h"; };
+  const dateBR = d => `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`;
+  const timeBR = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  // semana ISO-ish: segunda como início
+  const weekStart = d => { const x=new Date(d); const day=(x.getDay()+6)%7; x.setHours(0,0,0,0); x.setDate(x.getDate()-day); return x; };
+
+  // ---- Timer ----
+  let elapsed = 0;       // segundos já contados (antes da execução atual)
+  let runningSince = 0;  // timestamp ms quando iniciou; 0 = pausado
+  const clockEl = document.getElementById("clock");
+  const btnStart = document.getElementById("btnStart");
+
+  const currentSeconds = () => elapsed + (runningSince ? (Date.now()-runningSince)/1000 : 0);
+  const renderClock = () => { clockEl.textContent = fmtHMS(currentSeconds()); };
+
+  function tick(){ if(runningSince) renderClock(); }
+  setInterval(tick, 250);
+
+  function toggle(){
+    if(runningSince){ // pausar
+      elapsed = currentSeconds();
+      runningSince = 0;
+      btnStart.textContent = "Continuar";
+      btnStart.className = "b-start";
+      clockEl.classList.remove("running");
+    } else { // iniciar
+      runningSince = Date.now();
+      btnStart.textContent = "Pausar";
+      btnStart.className = "b-pause";
+      clockEl.classList.add("running");
+    }
+  }
+  function resetTimer(){ elapsed=0; runningSince=0; btnStart.textContent="Iniciar"; btnStart.className="b-start"; clockEl.classList.remove("running"); renderClock(); }
+
+  btnStart.onclick = toggle;
+  document.getElementById("btnReset").onclick = () => {
+    if(currentSeconds()>5 && !confirm("Zerar o timer sem registrar?")) return;
+    resetTimer();
+  };
+
+  document.getElementById("btnSave").onclick = () => {
+    const secs = Math.round(currentSeconds());
+    if(secs < 1){ alert("O timer está zerado. Inicie o timer antes de registrar."); return; }
+    const note = document.getElementById("note").value.trim();
+    db.sessions.push({ id: Date.now()+"-"+Math.round(secs), ts: new Date().toISOString(), seconds: secs, note });
+    save();
+    document.getElementById("note").value = "";
+    resetTimer();
+    render();
+  };
+
+  // ---- Lançamento manual ----
+  document.getElementById("btnManual").onclick = () => {
+    const txt = prompt("Quantos minutos estudou? (ex.: 45)");
+    if(txt==null) return;
+    const min = parseFloat(txt.replace(",","."));
+    if(!(min>0)){ alert("Valor inválido."); return; }
+    const dStr = prompt("Data (DD/MM/AAAA) — deixe vazio para hoje:", "");
+    let ts = new Date();
+    if(dStr && dStr.trim()){
+      const m = dStr.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if(!m){ alert("Data inválida."); return; }
+      ts = new Date(+m[3], +m[2]-1, +m[1], 12, 0, 0);
+    }
+    const note = prompt("Anotação (opcional):", "") || "";
+    db.sessions.push({ id: Date.now()+"-m", ts: ts.toISOString(), seconds: Math.round(min*60), note: note.trim() });
+    save(); render();
+  };
+
+  // ---- Exportar / limpar ----
+  document.getElementById("btnExport").onclick = () => {
+    const rows = [["Data","Hora","Minutos","Horas","Anotacao"]];
+    db.sessions.slice().sort((a,b)=>a.ts.localeCompare(b.ts)).forEach(s=>{
+      const d=new Date(s.ts);
+      rows.push([dateBR(d), timeBR(d), (s.seconds/60).toFixed(1), (s.seconds/3600).toFixed(2), '"'+(s.note||"").replace(/"/g,'""')+'"']);
+    });
+    const csv = rows.map(r=>r.join(";")).join("\n");
+    const blob = new Blob(["﻿"+csv], {type:"text/csv;charset=utf-8"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "estudo-ingles.csv";
+    a.click();
+  };
+  document.getElementById("btnClear").onclick = () => {
+    if(!confirm("Apagar TODAS as sessões registradas? Esta ação não pode ser desfeita.")) return;
+    db.sessions = []; save(); render();
+  };
+
+  // ---- Meta ----
+  const goalInput = document.getElementById("goalInput");
+  goalInput.value = db.goal;
+  goalInput.onchange = () => { db.goal = parseFloat(goalInput.value)||0; save(); render(); };
+
+  // ---- Abas ----
+  const tabLog=document.getElementById("tabLog"), tabMonths=document.getElementById("tabMonths"), tabMethods=document.getElementById("tabMethods");
+  const viewLog=document.getElementById("viewLog"), viewMonths=document.getElementById("viewMonths"), viewMethods=document.getElementById("viewMethods");
+  function showTab(tab){
+    [tabLog,tabMonths,tabMethods].forEach(t=>t.classList.remove("on"));
+    [viewLog,viewMonths,viewMethods].forEach(v=>v.style.display="none");
+    tab.classList.add("on");
+    ({[tabLog.id]:viewLog,[tabMonths.id]:viewMonths,[tabMethods.id]:viewMethods})[tab.id].style.display="";
+  }
+  tabLog.onclick=()=>showTab(tabLog);
+  tabMonths.onclick=()=>showTab(tabMonths);
+  tabMethods.onclick=()=>showTab(tabMethods);
+
+  // ---- Render ----
+  function render(){
+    const sessions = db.sessions.slice().sort((a,b)=>b.ts.localeCompare(a.ts));
+    const now = new Date();
+    const ws = weekStart(now).getTime();
+    const totalSec = sessions.reduce((s,x)=>s+x.seconds,0);
+    const weekSec = sessions.filter(s=>new Date(s.ts).getTime()>=ws).reduce((s,x)=>s+x.seconds,0);
+    const monthSec = sessions.filter(s=>{const d=new Date(s.ts);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();}).reduce((s,x)=>s+x.seconds,0);
+
+    document.getElementById("stTotal").textContent = fmtHours(totalSec);
+    document.getElementById("stWeek").textContent = fmtHours(weekSec);
+    document.getElementById("stMonth").textContent = fmtHours(monthSec);
+    document.getElementById("stSessions").textContent = sessions.length;
+
+    // meta
+    const goalH = db.goal||0;
+    const weekH = weekSec/3600;
+    const pct = goalH>0 ? Math.min(100, weekH/goalH*100) : 0;
+    document.getElementById("goalBar").style.width = pct+"%";
+    document.getElementById("goalText").textContent = goalH>0
+      ? `${weekH.toFixed(1)}h de ${goalH}h nesta semana (${pct.toFixed(0)}%)`
+      : "Defina uma meta semanal acima.";
+
+    // log
+    const lb = document.getElementById("logBody");
+    lb.innerHTML = "";
+    document.getElementById("logEmpty").style.display = sessions.length? "none":"block";
+    sessions.forEach(s=>{
+      const d=new Date(s.ts);
+      const tr=document.createElement("tr");
+      tr.innerHTML = `<td>${dateBR(d)}</td><td class="mono">${timeBR(d)}</td>
+        <td class="num mono">${fmtHMS(s.seconds)}</td>
+        <td>${(s.note||"").replace(/</g,"&lt;")||'<span style="color:var(--muted)">—</span>'}</td>
+        <td><button class="del" title="Excluir">×</button></td>`;
+      tr.querySelector(".del").onclick = ()=>{ if(confirm("Excluir esta sessão?")){ db.sessions=db.sessions.filter(x=>x.id!==s.id); save(); render(); } };
+      lb.appendChild(tr);
+    });
+
+    // 12 meses
+    const mb = document.getElementById("monthsBody");
+    mb.innerHTML = "";
+    const goalMonth = goalH*4.345; // meta mensal aproximada
+    for(let i=0;i<12;i++){
+      const dt = new Date(startDate.getFullYear(), startDate.getMonth()+i, 1);
+      const mSec = sessions.filter(s=>{const d=new Date(s.ts);return d.getMonth()===dt.getMonth()&&d.getFullYear()===dt.getFullYear();}).reduce((a,x)=>a+x.seconds,0);
+      const mCount = sessions.filter(s=>{const d=new Date(s.ts);return d.getMonth()===dt.getMonth()&&d.getFullYear()===dt.getFullYear();}).length;
+      const mp = goalMonth>0? Math.min(100,(mSec/3600)/goalMonth*100):0;
+      const isNow = dt.getMonth()===now.getMonth()&&dt.getFullYear()===now.getFullYear();
+      const tr=document.createElement("tr");
+      if(isNow) tr.style.outline="1px solid var(--accent)";
+      tr.innerHTML = `<td>${MESES_FULL[dt.getMonth()]} ${dt.getFullYear()}${isNow?' <span style="color:var(--accent);font-size:11px">• atual</span>':''}</td>
+        <td class="num mono">${mCount}</td>
+        <td class="num mono">${(mSec/3600).toFixed(1)}h</td>
+        <td><div class="bar" style="margin:0;width:120px"><i style="width:${mp}%"></i></div></td>`;
+      mb.appendChild(tr);
+    }
+  }
+
+  // init
+  document.getElementById("startDate").textContent = dateBR(startDate);
+  renderClock();
+  render();
+
+  // aviso ao sair com timer rodando
+  window.addEventListener("beforeunload", e=>{ if(runningSince || currentSeconds()>5){ e.preventDefault(); e.returnValue=""; } });
+})();
+</script>
+</body>
+</html>
